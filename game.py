@@ -11,6 +11,8 @@ import os
 import random
 import sys
 
+from i18n import t
+
 
 class GameState:
     """游戏核心逻辑，不依赖 curses
@@ -237,13 +239,14 @@ class GameState:
 # ======================================================================
 
 
-def render(stdscr, state, ground_offset):
+def render(stdscr, state, ground_offset, lang="zh_CN"):
     """使用 curses 渲染一帧游戏画面
 
     Args:
         stdscr: curses 窗口对象
         state: GameState 实例
         ground_offset: 地面滚动偏移量
+        lang: 语言代码
     """
     stdscr.clear()
     height, width = stdscr.getmaxyx()
@@ -298,14 +301,14 @@ def render(stdscr, state, ground_offset):
                 pass
 
     # ---- 绘制分数 ----
-    score_text = f"分数: {state.get_score()}"
+    score_text = t(lang, "score_display", score=state.get_score())
     try:
         stdscr.addstr(0, width // 2 - len(score_text) // 2, score_text)
     except curses.error:
         pass
 
     # ---- 绘制难度指示 ----
-    info_text = f"速度 {state.speed}  间隙 {state.gap_size}"
+    info_text = t(lang, "difficulty_display", speed=state.speed, gap=state.gap_size)
     try:
         stdscr.addstr(0, width - len(info_text) - 1, info_text)
     except curses.error:
@@ -314,13 +317,13 @@ def render(stdscr, state, ground_offset):
     stdscr.refresh()
 
 
-def draw_game_over(stdscr, state):
-    """绘制游戏结束画面（中文界面 + 最高分列表）"""
+def draw_game_over(stdscr, state, lang="zh_CN"):
+    """绘制游戏结束画面（支持多语言 + 最高分列表）"""
     height, width = stdscr.getmaxyx()
     stdscr.clear()
 
     # 标题
-    title = "游戏结束!"
+    title = t(lang, "game_over")
     try:
         stdscr.addstr(height // 2 - 6, width // 2 - len(title) // 2,
                       title, curses.A_BOLD)
@@ -328,7 +331,7 @@ def draw_game_over(stdscr, state):
         pass
 
     # 当前分数
-    score_text = f"得分: {state.get_score()}"
+    score_text = t(lang, "current_score", score=state.get_score())
     try:
         stdscr.addstr(height // 2 - 4, width // 2 - len(score_text) // 2,
                       score_text)
@@ -336,7 +339,7 @@ def draw_game_over(stdscr, state):
         pass
 
     # 玩家名
-    name_text = f"玩家: {state.player_name}"
+    name_text = t(lang, "player_name", name=state.player_name)
     try:
         stdscr.addstr(height // 2 - 3, width // 2 - len(name_text) // 2,
                       name_text)
@@ -344,7 +347,7 @@ def draw_game_over(stdscr, state):
         pass
 
     # 最高分列表
-    hs_title = "--- 最高分 ---"
+    hs_title = t(lang, "high_scores_title")
     try:
         stdscr.addstr(height // 2 - 1, width // 2 - len(hs_title) // 2,
                       hs_title)
@@ -353,7 +356,7 @@ def draw_game_over(stdscr, state):
 
     high_scores = state.get_high_scores(5)
     for i, (name, score) in enumerate(high_scores):
-        hs_text = f"{i + 1}. {name}: {score}"
+        hs_text = t(lang, "high_score_entry", rank=i + 1, name=name, score=score)
         try:
             stdscr.addstr(height // 2 + i, width // 2 - len(hs_text) // 2,
                           hs_text)
@@ -361,7 +364,7 @@ def draw_game_over(stdscr, state):
             pass
 
     # 操作提示
-    restart_text = "按 R 重新开始  |  按 Q 退出"
+    restart_text = t(lang, "restart_quit_hint")
     try:
         stdscr.addstr(height // 2 + 6, width // 2 - len(restart_text) // 2,
                       restart_text)
@@ -371,10 +374,10 @@ def draw_game_over(stdscr, state):
     stdscr.refresh()
 
 
-def draw_pause(stdscr):
+def draw_pause(stdscr, lang="zh_CN"):
     """绘制暂停提示"""
     height, width = stdscr.getmaxyx()
-    pause_text = "=== 暂停中 ==="
+    pause_text = t(lang, "paused")
     try:
         stdscr.addstr(height // 2, width // 2 - len(pause_text) // 2,
                       pause_text, curses.A_BLINK)
@@ -383,13 +386,13 @@ def draw_pause(stdscr):
     stdscr.refresh()
 
 
-def draw_start_screen(stdscr, state):
+def draw_start_screen(stdscr, state, lang="zh_CN"):
     """绘制开始画面，让玩家输入名字并显示操作说明"""
     height, width = stdscr.getmaxyx()
     stdscr.clear()
 
     # 标题
-    title = "Flappy Bird"
+    title = t(lang, "title")
     try:
         stdscr.addstr(height // 2 - 4, width // 2 - len(title) // 2,
                       title, curses.A_BOLD)
@@ -397,14 +400,14 @@ def draw_start_screen(stdscr, state):
         pass
 
     # 名字输入提示
-    prompt = "请输入你的名字（3个字符，默认 BIR）:"
+    prompt = t(lang, "name_prompt")
     try:
         stdscr.addstr(height // 2 - 2, width // 2 - len(prompt) // 2, prompt)
     except curses.error:
         pass
 
     # 默认名字
-    default_name = "BIR"
+    default_name = t(lang, "default_name")
     try:
         stdscr.addstr(height // 2, width // 2 - 2, default_name)
     except curses.error:
@@ -426,13 +429,13 @@ def draw_start_screen(stdscr, state):
 
     # 操作说明
     instructions = [
-        "操作说明:",
-        "  空格键 - 拍翅膀（上升）",
-        "  P 键  - 暂停 / 继续",
-        "  R 键  - 重新开始（游戏结束后）",
-        "  Q 键  - 退出游戏",
+        t(lang, "instructions_title"),
+        t(lang, "instructions_flap"),
+        t(lang, "instructions_pause"),
+        t(lang, "instructions_restart"),
+        t(lang, "instructions_quit"),
         "",
-        "按任意键开始游戏...",
+        t(lang, "instructions_start"),
     ]
     for i, line in enumerate(instructions):
         try:
@@ -447,6 +450,9 @@ def draw_start_screen(stdscr, state):
 
 def main(stdscr):
     """主函数：初始化 curses 并运行游戏循环"""
+    # ---- 语言设置 ----
+    lang = "zh_CN"  # 默认语言
+
     # ---- curses 初始化 ----
     curses.curs_set(0)       # 隐藏光标
     stdscr.nodelay(1)        # 非阻塞输入
@@ -456,7 +462,8 @@ def main(stdscr):
     height, width = stdscr.getmaxyx()
     if height < GameState.SCREEN_HEIGHT or width < GameState.SCREEN_WIDTH:
         stdscr.clear()
-        msg = f"终端窗口至少需要 {GameState.SCREEN_WIDTH}x{GameState.SCREEN_HEIGHT}"
+        msg = t(lang, "terminal_size_required",
+                width=GameState.SCREEN_WIDTH, height=GameState.SCREEN_HEIGHT)
         try:
             stdscr.addstr(0, 0, msg)
         except curses.error:
@@ -468,7 +475,7 @@ def main(stdscr):
 
     # ---- 游戏初始化 ----
     state = GameState()
-    draw_start_screen(stdscr, state)
+    draw_start_screen(stdscr, state, lang)
 
     # ---- 游戏循环 ----
     ground_offset = 0
@@ -489,7 +496,7 @@ def main(stdscr):
                 state.reset()
                 ground_offset = 0
                 paused = False
-                draw_start_screen(stdscr, state)
+                draw_start_screen(stdscr, state, lang)
             continue
 
         # 暂停切换
@@ -503,7 +510,7 @@ def main(stdscr):
 
         # 暂停状态
         if paused:
-            draw_pause(stdscr)
+            draw_pause(stdscr, lang)
             continue
 
         # ---- 更新 ----
@@ -519,9 +526,9 @@ def main(stdscr):
         # ---- 渲染 ----
         if state.game_over:
             state.save_score()
-            draw_game_over(stdscr, state)
+            draw_game_over(stdscr, state, lang)
         else:
-            render(stdscr, state, ground_offset)
+            render(stdscr, state, ground_offset, lang)
 
 
 if __name__ == '__main__':
